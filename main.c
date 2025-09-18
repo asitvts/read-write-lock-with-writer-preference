@@ -89,7 +89,7 @@ void readlock(rwlock* lock){
 	lock->readers_inside_count++;		// +1 inside
 	
 	for(int i=0; i<read_limit; i++){
-		if(lock->readers_inside_ids[i]!=(pthread_t)-1){
+		if(lock->readers_inside_ids[i]==(pthread_t)-1){
 			lock->readers_inside_ids[i]=pthread_self();
 			break;
 		}
@@ -109,9 +109,10 @@ void writelock(rwlock* lock){
 	
 	
 	// in what cases will the writer wait
-	// only when there is already a writer inside
+	// 1 when there is already a writer inside
+	// 2 when there are readers inside
 	
-	while(lock->writer_inside==yes){
+	while(lock->writer_inside==yes || lock->readers_inside_count>0){
 	
 		printf("writer waiting..\n");
 		lock->writers_wait_count++;
@@ -157,7 +158,7 @@ int unlock(rwlock* lock){
 				pthread_cond_signal(&lock->condW);
 			}
 			else if(lock->readers_wait_count>0){
-				pthread_cond_signal(&lock->condR);
+				pthread_cond_broadcast(&lock->condR);		// for readers it is very crucial to use broadcast
 			}
 			else { /* no need to signal*/ }
 			
@@ -193,7 +194,7 @@ int unlock(rwlock* lock){
 		pthread_cond_signal(&lock->condW);
 	}
 	else if(lock->readers_wait_count>0){
-		pthread_cond_signal(&lock->condR);
+		pthread_cond_broadcast(&lock->condR);		// for readers it is very crucial to use broadcast
 	}
 	else { /* no need to signal*/ }
 	
